@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GDRoulette</title>
+    <style>
+
+        @media (min-width: 768px) {
+            .yt-thumb {
+                width: 196px !important;
+                height: 110px !important;
+            }
+        }
+        
+    </style>
+    <link rel="shortcut icon" href="roulette.png" type="image/png">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.0/css/bulma.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.0.0/animate.min.css">
+</head>
+<body>
+    <input type="text" id="copypaste" style="position: absolute; opacity: 0;">
+
+
+    <div id="help" class="modal animate__animated animate__fadeIn" style="--animate-duration: 0.25s">
+        <div class="modal-background"></div>
+        <div class="modal-content">
+            <div class="box">
+                <div class="media">
+                    <div class="media-content">Geometry Dash Roulette is a minigame in which you choose a level difficulty and then get the rated levels from that difficulty in a random order. Each time you play a level you must get a higher percent than the previous level, starting at 1% on the first level. The game ends when you either get 100% on a level or you give up. The game was originally made for only extreme demons, the website most commonly used from which I found great inspiration from can be found <a href="https://matcool.github.io/extreme-demon-roulette/">here</a>. The concept is based off of <a href="https://www.youtube.com/watch?v=nv_9FkfGRsc">this video</a> by npesta. Hope you enjoy!
+                    <br>
+                    <br>Icon made by <a href="https://www.flaticon.com/authors/freepik" title="Freepik">Freepik</a> from <a href="https://www.flaticon.com/" title="Flaticon"> www.flaticon.com</a>
+                    </div>
+                    <div class="media-right has-text-right"><div id="btn-close-help" class="button is-danger" onclick="document.getElementById('help').classList.remove('is-active')">X</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="down" class="modal" style="--animate-duration: 0.25s">
+        <div class="modal-background"></div>
+        <div class="modal-content">
+            <div class="box">
+                <div class="media">
+                    <div id='down-content' class="media-content">
+                        Hey! Either one of two things have happened. Either you've used the GD servers too much in the last minute, leading you to get ratelimited, or <a href='https://www.gdbrowser.com'>GDBrowser</a> has been IP banned again. Please wait a minute then refresh.
+                    </div>
+                    <div class="media-right has-text-right"><div id="btn-close-help" class="button is-danger" onclick="document.getElementById('down').classList.remove('is-active')">X</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+
+    <div class="columns is-centered is-vcentered mt-1">
+        <div class="column is-narrow has-text-left is-hidden-mobile">
+            <div id="btn-help" class="button is-info" onclick="getSt()">Get String</div>
+        </div>
+        <div class="column is-half has-text-centered"><h1 class="title">Geometry Dash Roulette</h1><p class="subtitle" id="splash" style="height: 25px">Hi TRUSTA</p></div>
+        <div class="column is-narrow has-text-right is-hidden-mobile">Coded by <a href='https://www.figmentcoding.me/'>FigmentBoy</a></div>
+
+        <div class="columns is-hidden-tablet is-mobile is-centered is-vcentered">
+            <div class="column is-narrow has-text-left">
+                <div id="btn-help" class="button is-info" onclick="document.getElementById('help').classList.add('is-active')">Help</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container animate__animated" id="settings" style="--animate-duration: 0.25s">
+        <div class="box columns">
+            <div class="column">
+                <h3 class="title mb-1">Options</h3>
+                <div class="mb-3">
+                    <label for="seed">String<input class="input"  name="seed" id="seed" ></label>
+    
+                </div>
+                <div id="start" class="button is-success" onclick="main(document.getElementById('seed').value)">Start</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="levels" class="container is-centered">
+        
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        const listapi = 'https://pointercrate.com/api/v2/demons/'
+        let currPercent = 0;
+
+        class Demon {
+            constructor(placement, video, name, author, verifier, id) {
+                this.placement = placement;
+                this.video = video ? video.match(/youtube\.com.*(\?v=|\/embed\/)(.{11})/).pop() : "";
+                this.name = name;
+                this.author = author;
+                this.verifier = verifier;
+                this.id = id;
+            }
+
+            setpercent = function(p) {
+                this.percent = p;
+            }
+        }
+
+        function copy(string) {
+            var copyText = document.getElementById("copypaste");
+            copyText.value = string
+            copyText.select();
+            copyText.setSelectionRange(0, 99999)
+            document.execCommand("copy");
+        }
+
+        function getSt() {
+            string = []
+            for (i = 0; i < roulette.length; i++) {
+                if (roulette[i].percent) {
+                    string.push(roulette[i].percent + ":" + roulette[i].name);
+                } else {
+                    string.push(roulette[i].name);
+                }
+                
+            }
+
+            copy(string.join(","))
+            alert("String copied to clipboard!");
+        }
+
+        function renderDone(demon) {
+            if (demon.video) {
+                document.getElementById('levels').insertAdjacentHTML('beforeend', `<div class='box is-centered animate__animated columns animate__fadeInUpBig mt-1 is-1'>
+                    <div class="column is-narrow">
+                        <figure class="image">
+                            <a href="https://youtu.be/${demon.video}" class="yt-thumb"><img src="https://i.ytimg.com/vi/${demon.video}/mqdefault.jpg" class="yt-thumb"></a>
+                        </figure>
+                    </div>
+                    <div class="column box-content">
+                        <h1 class="title">#${demon.placement}: ${demon.name}</h1>
+                        <h1 class="subtitle"><i>By ${demon.author} (Verified by ${demon.verifier})</i></h1>
+                    </div>
+                    <div class="is-narrow column has-text-grey-light">
+                        ${percent}%
+                    </div>
+                </div>`)
+            } else {
+                document.getElementById('levels').insertAdjacentHTML('beforeend', `<div class='box is-centered columns animate__animated animate__fadeInUpBig mt-1'>
+                    <div class="column box-content">
+                        <h1 class="title">#${demon.placement}: ${demon.name}</h1>
+                        <h1 class="subtitle"><i>By ${demon.author} (Verified by ${demon.verifier})</i></h1>
+                    </div>
+                    <div class="is-narrow column has-text-grey-light">
+                        ${percent}%
+                    </div>
+                </div>`)
+            }
+            
+        }
+
+        function render(demon) {
+            old = document.getElementById('temp')
+            if (old) {
+                old.id = ''
+                old.innerHTML = `${currPercent - 1}%`
+                old.classList.add('has-text-grey-light');
+            }
+            
+            if (demon.video) {
+                document.getElementById('levels').insertAdjacentHTML('beforeend', 
+                `<div class='box is-centered animate__animated columns animate__fadeInUpBig mt-1 is-1'>
+                    <div class="column is-narrow">
+                        <figure class="image">
+                            <a href="https://youtu.be/${demon.video}" class="yt-thumb"><img src="https://i.ytimg.com/vi/${demon.video}/mqdefault.jpg" class="yt-thumb"></a>
+                        </figure>
+                    </div>
+                    <div class="column box-content">
+                        <h1 class="title">#${demon.placement}: ${demon.name}</h1>
+                        <h1 class="subtitle"><i>By ${demon.author} (Verified by ${demon.verifier})</i></h1>
+                    </div>
+                    <div class="is-narrow column" id="temp">
+                        <input type="number" class="input" id="percent" placeholder="At least ${currPercent}%">
+                        <div class="columns is-mobile mt-1">
+                            <div class="column has-text-left">
+                                <div class="button is-success" onclick="getNextLevel()" id="completion">Complete</div>
+                            </div>
+                            <div class="column has-text-right">
+                                <div class="button is-danger" onclick="finish()">Give Up</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`)
+            } else {
+                document.getElementById('levels').insertAdjacentHTML('beforeend', 
+                    `<div class='box is-centered columns animate__animated animate__fadeInUpBig mt-1'>
+                        <div class="column box-content">
+                            <h1 class="title">#${demon.placement}: ${demon.name}</h1>
+                            <h1 class="subtitle"><i>By ${demon.author} (Verified by ${demon.verifier})</i></h1>
+                        </div>
+                        <div class="is-narrow column" id="temp">
+                            <input type="number" class="input" id="percent" placeholder="At least ${currPercent}%">
+                            <div class="columns is-mobile mt-1">
+                                <div class="column has-text-left">
+                                    <div class="button is-success" onclick="getNextLevel()" id="completion">Complete</div>
+                                </div>
+                                <div class="column has-text-right">
+                                    <div class="button is-danger" onclick="finish()">Give Up</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`)
+            }
+
+            
+        }
+
+        let demons = [];
+        roulette = [];
+
+        function getNextLevel() {
+            if (document.getElementById("percent")) {
+                if (!parseInt(document.getElementById("percent").value) || currPercent > parseInt(document.getElementById("percent").value) || parseInt(document.getElementById("percent").value) > 100) {
+                    alert("No.");
+                    return;
+                }
+                currPercent = parseInt(document.getElementById("percent").value) + 1;
+            } else {
+                currPercent ++;
+            }
+
+            roulette[roulette.length - 1].setpercent(currPercent - 1);
+            if (currPercent == 101) {
+                return finish();
+            }
+
+            index = Math.floor(Math.random()*demons.length);
+            let obj = demons.splice(index, 1)[0];
+            d = new Demon(obj.position, obj.video, obj.name, obj.publisher.name, obj.verifier.name, obj.level_id);
+            roulette.push(d);
+            render(d);
+        }
+
+        function next(obj) {
+
+                d = new Demon(obj.position, obj.video, obj.name, obj.publisher.name, obj.verifier.name, obj.level_id);
+                roulette.push(d);
+                render(d);
+        }
+
+        function finish() {
+            old = document.getElementById('temp')
+            l = roulette.length;
+            if (old) {
+                old.id = ''
+
+                if (currPercent == 101) {
+                    old.innerHTML = `${currPercent - 1}%`;
+                } else {
+                    old.innerHTML = 'Given Up';
+                    l--;
+                }
+                
+                old.classList.add('has-text-grey-light');
+            }
+
+            document.getElementById('levels').insertAdjacentHTML('beforeend', 
+                `<div class='box columns is-centered has-text-centered has-text-vcentered animate__animated animate__fadeInUpBig mt-1 mb-3'>
+                    <div class='column'>
+                        <h1 class="title">
+                            Results
+                        </h1>
+                        <div class="content">
+                            Number of levels: ${l}/100<br>
+                            Highest percent: ${currPercent - 1}%
+                        </div>
+                    </div>
+                </div>`)
+        }
+
+        async function main(done) {
+            document.getElementById('settings').classList.add('animate__fadeOut')
+            setTimeout(() => {
+                document.getElementById('settings').classList.add('is-hidden')
+                document.getElementById('settings').classList.remove('is-loading')
+
+                start(done);
+            }, 250)
+            
+        }
+
+        async function start(done) {
+            done = done.split(",");
+
+            i = 100;
+            after = 0;
+
+            
+            
+            while (i == 100) {
+                const res = await axios.get(listapi + "?limit=100&after=" + after);
+                demons.push(...res.data);
+                i = res.data.length;
+
+                after = res.data[i-1].id;
+            }
+            
+            console.log(demons);
+            getNext = true;
+            for (i = 0; i < done.length; i++) {
+                raw = done[i].split(":");
+                if (raw.length == 1) {
+                    currPercent ++;
+                    console.log(raw);
+                    obj = demons.find(i => i.name.toLowerCase() == raw[0].toLowerCase())
+                    index = demons.indexOf(obj)
+                    d = new Demon(obj.position, obj.video, obj.name, obj.publisher.name, obj.verifier.name, obj.level_id);
+    
+                    roulette.push(d);
+                    render(d);
+    
+                    roulette.splice(index, 1)
+                    getNext = false
+                } else {
+                    percent = parseInt(raw[0]);
+                    name = raw[1].toLowerCase();
+    
+                    obj = demons.find(i => i.name.toLowerCase() == name)
+                    index = demons.indexOf(obj)
+                    d = new Demon(obj.position, obj.video, obj.name, obj.publisher.name, obj.verifier.name, obj.level_id);
+                    currPercent = percent;
+                    d.setpercent(percent);
+                    console.log(demons[index])
+    
+                    roulette.push(d);
+                    renderDone(d);
+    
+                    roulette.splice(index, 1)
+
+                    
+                }
+            }
+            if (getNext) getNextLevel();
+        }
+        
+    </script>
+</body>
+</html>
